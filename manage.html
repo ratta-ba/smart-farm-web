@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>จัดการโรงเรือนและอุปกรณ์ | IoT Smart Farm</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-left">
+            <div class="brand">🌱 IoT Smart Farm</div>
+            <nav class="nav-links">
+                <a href="index.html">📊 แผงควบคุม (Dashboard)</a>
+                <a href="manage.html" class="active">⚙️ จัดการโรงเรือนและอุปกรณ์</a>
+            </nav>
+        </div>
+        <div class="controls-bar">
+            <span id="userEmailDisplay" class="user-badge">กำลังตรวจสอบสิทธิ์...</span>
+            <button onclick="logout()" class="btn btn-danger-outline">ออกจากระบบ</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="two-col">
+            <!-- ฟอร์มเพิ่มโรงเรือนใหม่ -->
+            <section class="section-block card">
+                <h2>🏡 เพิ่มโรงเรือนปลูกพืชใหม่ (Greenhouses)</h2>
+                <form id="addGreenhouseForm">
+                    <div class="form-group">
+                        <label>ชื่อโรงเรือน:</label>
+                        <input type="text" id="ghName" placeholder="เช่น โรงเรือนสตรอว์เบอร์รี C" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>ชนิดพืชที่ปลูก:</label>
+                            <input type="text" id="ghCrop" placeholder="เช่น สตรอว์เบอร์รี" required>
+                        </div>
+                        <div class="form-group">
+                            <label>ขนาดพื้นที่ (ตร.ม.):</label>
+                            <input type="number" step="0.01" id="ghArea" placeholder="เช่น 150.00" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>สถานะการใช้งาน:</label>
+                        <select id="ghStatus">
+                            <option value="ACTIVE">กำลังใช้งาน (ACTIVE)</option>
+                            <option value="MAINTENANCE">ปิดปรับปรุง (MAINTENANCE)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">+ บันทึกโรงเรือนใหม่</button>
+                </form>
+            </section>
+
+            <!-- ฟอร์มเพิ่มอุปกรณ์ / เซนเซอร์ใหม่ -->
+            <section class="section-block card">
+                <h2>🔌 เพิ่มอุปกรณ์ / เซนเซอร์ ESP32 (Devices)</h2>
+                <form id="addDeviceForm">
+                    <div class="form-group">
+                        <label>ติดตั้งในโรงเรือน:</label>
+                        <select id="devGreenhouseSelect" required></select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>ชื่ออุปกรณ์:</label>
+                            <input type="text" id="devName" placeholder="เช่น DHT22_02 หรือ Fan_01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>ประเภทอุปกรณ์:</label>
+                            <select id="devType">
+                                <option value="sensor">เซนเซอร์ (sensor)</option>
+                                <option value="actuator">อุปกรณ์ควบคุม (actuator)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>ขาพอร์ต GPIO Pin:</label>
+                            <input type="text" id="devPin" placeholder="เช่น GPIO18" required>
+                        </div>
+                        <div class="form-group">
+                            <label>วันที่ติดตั้ง:</label>
+                            <input type="date" id="devDate" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">+ เพิ่มอุปกรณ์เข้าสู่ระบบ</button>
+                </form>
+            </section>
+        </div>
+
+        <!-- ตารางแสดงรายการโรงเรือนทั้งหมด -->
+        <section class="section-block card">
+            <h2>📋 รายการโรงเรือนทั้งหมดในฟาร์ม</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>ชื่อโรงเรือน</th>
+                            <th>ชนิดพืช</th>
+                            <th>พื้นที่ (ตร.ม.)</th>
+                            <th>สถานะ</th>
+                            <th>จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="greenhouseTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ตารางแสดงรายการอุปกรณ์ทั้งหมด -->
+        <section class="section-block card">
+            <h2>🛠️ รายการอุปกรณ์และเซนเซอร์ทั้งหมด</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>โรงเรือน</th>
+                            <th>ชื่ออุปกรณ์</th>
+                            <th>ประเภท</th>
+                            <th>GPIO Pin</th>
+                            <th>วันที่ติดตั้ง</th>
+                            <th>จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deviceTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="auth.js"></script>
+    <script src="manage.js"></script>
+</body>
+</html>

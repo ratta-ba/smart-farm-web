@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ | IoT Smart Farm</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="login-page">
+    <div class="login-card">
+        <div class="login-header">
+            <h1>🌱 IoT Smart Farm</h1>
+            <p>ระบบบริหารจัดการและควบคุมโรงเรือนอัจฉริยะ</p>
+        </div>
+
+        <div class="tab-buttons">
+            <button type="button" id="tabLogin" class="tab-btn active" onclick="switchAuthMode('login')">เข้าสู่ระบบ</button>
+            <button type="button" id="tabSignup" class="tab-btn" onclick="switchAuthMode('signup')">ลงทะเบียนใหม่</button>
+        </div>
+
+        <form id="authForm">
+            <div class="form-group">
+                <label for="email">อีเมลผู้ดูแลฟาร์ม:</label>
+                <input type="email" id="email" placeholder="admin@smartfarm.com" required>
+            </div>
+            <div class="form-group">
+                <label for="password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร):</label>
+                <input type="password" id="password" placeholder="••••••••" minlength="6" required>
+            </div>
+            <div id="authMessage" class="auth-msg"></div>
+            <button type="submit" id="authSubmitBtn" class="btn btn-primary">เข้าสู่ระบบ</button>
+        </form>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        let currentMode = 'login';
+
+        // ถ้าล็อกอินค้างไว้อยู่แล้ว ให้เด้งไปหน้า Dashboard ทันที
+        redirectIfLoggedIn();
+
+        function switchAuthMode(mode) {
+            currentMode = mode;
+            document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+            document.getElementById('tabSignup').classList.toggle('active', mode === 'signup');
+            document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิกและเข้าใช้งาน';
+            document.getElementById('authMessage').textContent = '';
+        }
+
+        document.getElementById('authForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const msgBox = document.getElementById('authMessage');
+            msgBox.textContent = 'กำลังดำเนินการ...';
+            msgBox.className = 'auth-msg';
+
+            if (currentMode === 'login') {
+                const { error } = await db.auth.signInWithPassword({ email, password });
+                if (error) {
+                    msgBox.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message;
+                    msgBox.classList.add('error');
+                } else {
+                    window.location.href = 'index.html';
+                }
+            } else {
+                const { error } = await db.auth.signUp({ email, password });
+                if (error) {
+                    msgBox.textContent = 'ลงทะเบียนไม่สำเร็จ: ' + error.message;
+                    msgBox.classList.add('error');
+                } else {
+                    msgBox.textContent = 'ลงทะเบียนสำเร็จ! กำลังเข้าสู่ระบบ...';
+                    msgBox.classList.add('success');
+                    setTimeout(() => window.location.href = 'index.html', 1000);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

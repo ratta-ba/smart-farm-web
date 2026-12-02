@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | IoT Smart Farm</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-left">
+            <div class="brand">🌱 IoT Smart Farm</div>
+            <nav class="nav-links">
+                <a href="index.html" class="active">📊 แผงควบคุม (Dashboard)</a>
+                <a href="manage.html">⚙️ จัดการโรงเรือนและอุปกรณ์</a>
+            </nav>
+        </div>
+        <div class="controls-bar">
+            <span id="userEmailDisplay" class="user-badge">กำลังตรวจสอบสิทธิ์...</span>
+            <button onclick="logout()" class="btn btn-danger-outline">ออกจากระบบ</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- แถบเลือกโรงเรือน -->
+        <div class="filter-bar">
+            <div>
+                <label for="greenhouseSelect"><strong>เลือกโรงเรือน:</strong></label>
+                <select id="greenhouseSelect">
+                    <option value="">กำลังโหลดข้อมูล...</option>
+                </select>
+            </div>
+            <button id="refreshBtn" class="btn btn-green-outline">🔄 รีเฟรชข้อมูล</button>
+        </div>
+
+        <!-- ข้อมูลภาพรวมโรงเรือน -->
+        <section id="greenhouseInfo" class="info-banner">
+            กำลังโหลดรายละเอียดโรงเรือน...
+        </section>
+
+        <!-- การ์ดแสดงค่าเซนเซอร์ล่าสุด -->
+        <section class="section-block">
+            <h2>📊 ค่าสภาพแวดล้อมล่าสุด (Sensor Logs)</h2>
+            <div class="kpi-grid">
+                <div class="kpi-card temp">
+                    <span class="kpi-title">อุณหภูมิ (DHT22)</span>
+                    <div class="kpi-value" id="valTemp">-- °C</div>
+                    <span class="kpi-time" id="timeTemp">อัปเดต: -</span>
+                </div>
+                <div class="kpi-card humid">
+                    <span class="kpi-title">ความชื้นสัมพัทธ์ (DHT22)</span>
+                    <div class="kpi-value" id="valHumid">-- %</div>
+                    <span class="kpi-time" id="timeHumid">อัปเดต: -</span>
+                </div>
+                <div class="kpi-card light">
+                    <span class="kpi-title">ความเข้มแสง (LDR)</span>
+                    <div class="kpi-value" id="valLight">--</div>
+                    <span class="kpi-time">Analog 0 - 4095</span>
+                </div>
+                <div class="kpi-card vr">
+                    <span class="kpi-title">ค่าตัวต้านทาน (VR)</span>
+                    <div class="kpi-value" id="valVr">--</div>
+                    <span class="kpi-time">Analog 0 - 4095</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ส่วนควบคุมอุปกรณ์และจำลองการส่งค่าจาก ESP32 -->
+        <div class="two-col">
+            <section class="section-block card">
+                <h2>🎛️ ควบคุมอุปกรณ์ (Actuators)</h2>
+                <div id="actuatorControls" class="device-list">
+                    <p>กำลังโหลดอุปกรณ์...</p>
+                </div>
+            </section>
+
+            <section class="section-block card">
+                <h2>📡 จำลอง ESP32 ส่งค่าเซนเซอร์</h2>
+                <form id="sensorSimForm" class="sim-form">
+                    <div class="form-group">
+                        <label>เลือกเซนเซอร์:</label>
+                        <select id="simDeviceSelect" required></select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>อุณหภูมิ (°C):</label>
+                            <input type="number" step="0.1" id="simTemp" placeholder="เช่น 28.5">
+                        </div>
+                        <div class="form-group">
+                            <label>ความชื้น (%):</label>
+                            <input type="number" step="0.1" id="simHumid" placeholder="เช่น 65.0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>แสง LDR (0-4095):</label>
+                            <input type="number" min="0" max="4095" id="simLight" placeholder="เช่น 3100">
+                        </div>
+                        <div class="form-group">
+                            <label>ค่า VR (0-4095):</label>
+                            <input type="number" min="0" max="4095" id="simVr" placeholder="เช่น 2048">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">บันทึกค่าลง Supabase</button>
+                </form>
+            </section>
+        </div>
+
+        <!-- ตารางประวัติข้อมูล -->
+        <div class="two-col">
+            <section class="section-block card">
+                <h2>📜 ประวัติการอ่านค่าเซนเซอร์ (10 รายการล่าสุด)</h2>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>อุปกรณ์</th>
+                                <th>อุณหภูมิ</th>
+                                <th>ความชื้น</th>
+                                <th>แสง</th>
+                                <th>VR</th>
+                                <th>เวลา</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sensorLogsBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="section-block card">
+                <h2>⚡ ประวัติการสั่งงานอุปกรณ์ (10 รายการล่าสุด)</h2>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>อุปกรณ์</th>
+                                <th>สถานะ</th>
+                                <th>PWM</th>
+                                <th>โหมด</th>
+                                <th>เวลา</th>
+                            </tr>
+                        </thead>
+                        <tbody id="actuatorLogsBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
